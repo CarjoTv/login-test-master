@@ -1,20 +1,21 @@
-import React from 'react'
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import React from 'react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 export default function Login() {
+    // Estado local para controlar el formulario de login
     const [form, setForm] = useState({ email: "", password: "" })
     const [error, setError] = useState("")
     const [loading, setLoading] = useState(false)
     const navigate = useNavigate()
 
+    // Actualiza el estado del formulario cuando el usuario escribe
     function handleChange(e) {
         setForm({ ...form, [e.target.name]: e.target.value, })
-
     }
+
+    // Envía las credenciales al backend y guarda el token en localStorage
     async function handleSubmit(e) {
         e.preventDefault()
-        console.log("formulario enviado")
-        console.log(form)
         setError("")
         setLoading(true)
         try {
@@ -25,24 +26,29 @@ export default function Login() {
             })
             const data = await res.json()
             if (!res.ok) {
-                setError(data.detail || "credenciales incorrectas")
-                console.log(error)
+                const errorMsg = data.detail || "credenciales incorrectas";
+                setError(errorMsg);
+                console.log(errorMsg);
+                setLoading(false)
                 return
             }
 
-
-            console.log(data)
+            // Si la autenticación es correcta, guardamos la sesión
             localStorage.setItem("token", data.access_token)
             localStorage.setItem("username", data.user_name)
             localStorage.setItem("user_rol", data.user_role)
-            if (data.user_role==="admin") {
+
+            // Redirigimos según el rol del usuario
+            if (data.user_role === "admin") {
                 navigate("/")
-            }else{
+            } else {
                 navigate("/cliente")
             }
-            
         } catch (error) {
             console.log(error)
+            setError("Error de red. Intenta nuevamente.")
+        } finally {
+            setLoading(false)
         }
     }
 

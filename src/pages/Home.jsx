@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 export default function Home() {
     const [pedidos, setPedidos] = useState([])
     const nombre = localStorage.getItem("username")

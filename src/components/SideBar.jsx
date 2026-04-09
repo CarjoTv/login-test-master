@@ -2,6 +2,7 @@ import React from 'react';
 import { useCart } from '../context/CardContext';
 
 export default function Sidebar({ seccionActiva, setSeccionActiva, salir, nombre }) {
+    // Obtiene el carrito para mostrar un badge con el número de productos
     const { carrito } = useCart();
 
     const menuItems = [
@@ -16,6 +17,7 @@ export default function Sidebar({ seccionActiva, setSeccionActiva, salir, nombre
                 <h1 className="text-xl font-bold text-blue-500">Funval Store</h1>
             </div>
             <nav className="flex-1 p-4 space-y-2">
+                {/* Renderiza los botones de navegación del menú */}
                 {menuItems.map(item => (
                     <button
                         key={item.id}

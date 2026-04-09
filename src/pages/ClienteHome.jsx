@@ -1,18 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/SideBar';
-import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CardContext';
+import usePostOrder from '../hooks/usePostOrder';
+import ProductosView from '../components/views/ProductosView';
+import OrdenesView from '../components/views/OrdenesView';
+import CarritoView from '../components/views/CarritoView';
 
 export default function ClienteHome() {
+    // Estados locales de la página de cliente
     const [productos, setProductos] = useState([]);
     const [ordenes, setOrdenes] = useState([]);
     const [seccionActiva, setSeccionActiva] = useState("productos");
     
+    // Información del carrito compartida por el contexto global
     const { carrito, totalCarrito, vaciarCarrito } = useCart();
+    const { postOrder, cargando, error, limpiarError } = usePostOrder();
     const nombre = localStorage.getItem("username");
     const navigate = useNavigate();
 
+    // Efecto que carga productos y órdenes al montar el componente
     useEffect(() => {
         const token = localStorage.getItem("token");
         const fetchAll = async () => {
@@ -28,19 +35,30 @@ export default function ClienteHome() {
         fetchAll();
     }, []);
 
+    // Función que se encarga de enviar la orden al backend
     const finalizarCompra = async () => {
-        const token = localStorage.getItem("token");
-        const items = carrito.map(item => ({ product_id: item.id, quantity: item.cantidad }));
-        const res = await fetch("https://api-funval-g6.onrender.com/orders/", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-            body: JSON.stringify({ items })
-        });
-        if (res.ok) {
-            alert("¡Compra exitosa!");
+        const items = carrito.map(item => ({
+            product_id: item.id,
+            quantity: item.cantidad || 1
+        }));
+
+        const onSuccess = async (data) => {
+            // Si la orden se grabó bien, vaciamos el carrito
             vaciarCarrito();
+
+            // Recargamos las órdenes para mostrar la orden reciente
+            const tokenRefresh = localStorage.getItem("token");
+            const ordersRes = await fetch("https://api-funval-g6.onrender.com/orders/", {
+                headers: { "Authorization": `Bearer ${tokenRefresh}` }
+            });
+            const ordersData = await ordersRes.json();
+            if (Array.isArray(ordersData)) setOrdenes(ordersData);
+
+            // Cambiamos a la sección de órdenes
             setSeccionActiva("ordenes");
-        }
+        };
+
+        await postOrder(items, totalCarrito, onSuccess);
     };
 
     return (
@@ -54,38 +72,22 @@ export default function ClienteHome() {
 
             <main className="flex-1 p-8 overflow-y-auto">
                 {seccionActiva === "productos" && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {productos.map(p => <ProductCard key={p.id} prod={p} />)}
-                    </div>
+                    <ProductosView productos={productos} />
                 )}
 
                 {seccionActiva === "ordenes" && (
-                    <div className="space-y-4">
-                        <h2 className="text-2xl font-bold mb-6">Mis Pedidos</h2>
-                        {ordenes.map(o => (
-                            <div key={o.id} className="bg-slate-900 p-4 rounded-xl border border-slate-800 flex justify-between">
-                                <span>Orden #{o.id} - {o.status}</span>
-                                <span className="font-bold">${o.total}</span>
-                            </div>
-                        ))}
-                    </div>
+                    <OrdenesView ordenes={ordenes} />
                 )}
 
                 {seccionActiva === "carrito" && (
-                    <div className="max-w-xl mx-auto bg-slate-900 p-8 rounded-3xl border border-slate-800">
-                        <h2 className="text-2xl font-bold mb-6">Tu Carrito</h2>
-                        {carrito.map(item => (
-                            <div key={item.id} className="flex justify-between py-2 border-b border-slate-800">
-                                <span>{item.name} (x{item.cantidad})</span>
-                                <span>${(item.price * item.cantidad).toFixed(2)}</span>
-                            </div>
-                        ))}
-                        <div className="mt-6 flex justify-between text-xl font-bold">
-                            <span>Total:</span>
-                            <span>${totalCarrito.toFixed(2)}</span>
-                        </div>
-                        <button onClick={finalizarCompra} className="w-full bg-green-600 py-3 rounded-xl mt-6 font-bold">Pagar Ahora</button>
-                    </div>
+                    <CarritoView
+                        carrito={carrito}
+                        totalCarrito={totalCarrito}
+                        cargando={cargando}
+                        error={error}
+                        limpiarError={limpiarError}
+                        onFinalizarCompra={finalizarCompra}
+                    />
                 )}
             </main>
         </div>
